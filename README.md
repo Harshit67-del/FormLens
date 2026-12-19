@@ -2,8 +2,7 @@
 
 > **See through the fine print.** Scan any form or document and understand it in simple words, in your own language.
 
-🌐 **Live demo:** _add your Streamlit link here after deploying_
-
+🌐 **Live demo:** (https://glorious-lamp-7rwwr55qx5v3ggg-8501.app.github.dev/)
 ---
 
 ## 😕 The problem

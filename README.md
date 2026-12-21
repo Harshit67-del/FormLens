@@ -27,6 +27,8 @@ Government notices, bank forms, rental agreements, insurance papers and legal le
   - 📖 Difficult words explained
 - 💬 **Ask follow-up questions** about the document, such as "What is the last date to submit this?"
 - ⬇️ **Download** the explanation as a text file
+- 🧭 **Step-by-step form filling help:** FormLens asks simple questions one at a time and prepares your answers to copy onto the form
+- 🔒 **Privacy warnings** for sensitive fields like ID numbers, PINs, and OTPs
 
 ## ⚙️ How it works
 

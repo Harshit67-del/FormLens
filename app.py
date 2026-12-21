@@ -10,6 +10,10 @@ MODEL = "gemini-3.5-flash-lite"
 
 LANGUAGES = ["English", "Hindi", "Marathi", "Gujarati", "Tamil", "Telugu", "Bengali"]
 
+# Gemini replies with this exact word when the file is not a document or form.
+NOT_DOC_MARKER = "NOT_A_DOCUMENT"
+NOT_DOC_MESSAGE = "Please send an image of a valid form or document."
+
 st.set_page_config(page_title="FormLens", page_icon="🔍", layout="centered")
 
 
@@ -29,7 +33,30 @@ def build_prompt(language, level):
 understand confusing forms and documents (bank forms, government forms, rental
 agreements, insurance papers, bills, legal notices, etc.).
 
-Read the attached document carefully and explain it in {language}.
+STEP 1 - CHECK THE FILE FIRST
+Decide whether the attached file shows a document or form.
+
+Treat it as a VALID document if it shows paper or digital text content such as:
+a form, letter, notice, bill, receipt, certificate, contract, agreement,
+application, statement, table of information, or a page from any of these.
+Be generous about image quality. It is still VALID if the photo is taken at an
+angle, from above, on a floor or table, is crumpled or folded, has shadows or
+glare, has fingers or the background visible, is slightly blurry, is a
+screenshot or a scan, was downloaded from a website, is a PDF page, or is
+handwritten.
+
+It is NOT valid if it mainly shows something else: a person or selfie, an
+animal, a place, a landscape, food, an object, a meme, artwork, a chat
+conversation, an app screen with no document or form in it, or a blank or
+unrecognisable image.
+
+If it is NOT a valid document or form, reply with exactly this single word and
+absolutely nothing else:
+{NOT_DOC_MARKER}
+Do not describe the image. Do not explain. Do not apologise.
+
+STEP 2 - EXPLAIN THE DOCUMENT (only if it is valid)
+Explain it in {language}.
 Use very simple words, short sentences, and a {level} level of detail.
 Assume the reader has no legal, financial or technical background.
 
@@ -67,7 +94,12 @@ def ask_gemini(client, file_bytes, mime_type, prompt):
             prompt,
         ],
     )
-    return response.text
+    return response.text or ""
+
+
+def is_not_document(text):
+    """True if Gemini said the file is not a document or form."""
+    return NOT_DOC_MARKER in text.strip()[:60].upper()
 
 
 st.title("🔍 FormLens")
@@ -117,14 +149,19 @@ if source is not None:
         st.info(f"📄 PDF uploaded: {source.name}")
 
     if st.button("✨ Explain this document", type="primary"):
+        # Clear any older explanation so it never shows for a new file
+        st.session_state.pop("result", None)
         with st.spinner("Reading your document..."):
             try:
                 result = ask_gemini(
                     client, file_bytes, mime_type, build_prompt(language, level)
                 )
-                st.session_state["result"] = result
-                st.session_state["file_bytes"] = file_bytes
-                st.session_state["mime_type"] = mime_type
+                if is_not_document(result):
+                    st.warning("⚠️ " + NOT_DOC_MESSAGE)
+                else:
+                    st.session_state["result"] = result
+                    st.session_state["file_bytes"] = file_bytes
+                    st.session_state["mime_type"] = mime_type
             except Exception as e:
                 st.error(f"Something went wrong: {e}")
 
@@ -148,7 +185,9 @@ if "result" in st.session_state:
                     f"Answer the question below about the attached document in "
                     f"{language}, using very simple words. Only use information "
                     f"from the document. If the answer is not in the document, "
-                    f"say so.\n\nQuestion: {question}"
+                    f"say so. If the question is not about this document, say "
+                    f"that you can only answer questions about the document."
+                    f"\n\nQuestion: {question}"
                 )
                 answer = ask_gemini(
                     client,

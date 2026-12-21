@@ -127,17 +127,21 @@ with st.sidebar:
         "financial advice."
     )
 
-tab_upload, tab_camera = st.tabs(["📁 Upload file", "📷 Use camera"])
+mode = st.radio(
+    "How do you want to add your document?",
+    ["📁 Upload file", "📷 Use camera"],
+    horizontal=True,
+)
 
-with tab_upload:
-    uploaded = st.file_uploader(
+# Only the chosen widget is created, so the camera starts only when the user
+# picks "Use camera" (a camera hidden inside an inactive tab misbehaves on phones).
+if mode == "📁 Upload file":
+    source = st.file_uploader(
         "Upload an image or PDF", type=["png", "jpg", "jpeg", "pdf"]
     )
-
-with tab_camera:
-    photo = st.camera_input("Take a photo of your document")
-
-source = uploaded or photo
+else:
+    st.caption("Allow camera access if your phone asks, then tap the button to take the photo.")
+    source = st.camera_input("Take a photo of your document")
 
 if source is not None:
     file_bytes = source.getvalue()
